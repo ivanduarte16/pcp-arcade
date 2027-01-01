@@ -8,6 +8,7 @@ import type {
 } from '../types';
 import {
   calculatePoints,
+  formatCitationSource,
   getComboMultiplier,
   getExamDurationSeconds,
   getInitialLives,
@@ -615,7 +616,7 @@ export function GameScreen({
               {q.citations.map((cit, idx) => (
                 <div key={idx} className="citation-card">
                   <div className="citation-source">
-                    <span className="pdf-chip pixel-font">{cit.pdf}</span>
+                    <span className="pdf-chip pixel-font">{formatCitationSource(cit.pdf)}</span>
                     <span className="page-chip pixel-font">
                       {formatPagesLabel(cit.pdf, cit.pages, cit.totalPages)}
                     </span>

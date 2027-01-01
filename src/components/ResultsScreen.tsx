@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { AnswerRecord, GameMode, Question } from '../types';
-import { calculateExamGrade10 } from '../utils/quizEngine';
+import { calculateExamGrade10, formatCitationSource } from '../utils/quizEngine';
 import { formatScore, modeLabel } from '../utils/storage';
 import { DashCubeIcon, SkullIcon, TrophyIcon } from './PixelIcons';
 
@@ -252,7 +252,7 @@ export function ResultsScreen({
                       {q.citations.map((cit, i) => (
                         <div key={i} className="citation-card compact">
                           <div className="citation-source">
-                            <span className="pdf-chip pixel-font">{cit.pdf}</span>
+                            <span className="pdf-chip pixel-font">{formatCitationSource(cit.pdf)}</span>
                             <span className="page-chip pixel-font">
                               Pág. {cit.pages.join(', ')}
                             </span>

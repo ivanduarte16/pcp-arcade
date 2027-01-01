@@ -232,3 +232,15 @@ export function getExamDurationSeconds(config: GameConfig): number | null {
   if (config.mode === 'exam40' && config.examTimed60m) return 3600;
   return null;
 }
+
+/** Formats PDF source filename into a clean label (e.g. "t_t09.pdf" -> "Tema 9"). */
+export function formatCitationSource(pdf: string): string {
+  const m = pdf.match(/^(t|ec|ea|er)_t(\d+).*\.pdf$/i);
+  if (!m) return pdf.replace(/\.pdf$/i, '');
+  const kind = m[1].toLowerCase();
+  const num = parseInt(m[2], 10);
+  if (kind === 't') return `Tema ${num}`;
+  if (kind === 'ec') return `Tema ${num} · Casa`;
+  if (kind === 'ea') return `Tema ${num} · Aula`;
+  return `Tema ${num} · Repaso`;
+}
