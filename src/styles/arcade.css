@@ -164,8 +164,8 @@ button {
 
 .bg-grid-floor {
   position: fixed;
-  left: -35%;
-  right: -35%;
+  left: -50%;
+  right: -50%;
   bottom: 0;
   height: 28vh;
   background-image:
@@ -217,9 +217,9 @@ body.crt-on .crt-overlay {
 
 .screen {
   width: 100%;
-  max-width: 1060px;
+  max-width: min(96vw, 1680px);
   margin: 0 auto;
-  padding: 18px 20px 36px;
+  padding: clamp(12px, 1.8vw, 24px) clamp(14px, 2.5vw, 40px) 32px;
 }
 
 /* ---------- Common Arcade Controls ---------- */
@@ -263,11 +263,12 @@ body.crt-on .crt-overlay {
    ========================================================= */
 .title-screen {
   min-height: 100vh;
-  max-width: 1180px;
+  max-width: none;
+  width: 100%;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 20px 26px 22px;
+  padding: clamp(16px, 2.2vw, 30px) clamp(18px, 3.5vw, 56px);
 }
 
 .title-hud {
@@ -612,7 +613,7 @@ body.crt-on .crt-overlay {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
-  margin-bottom: 22px;
+  margin-bottom: 16px;
 }
 
 .stat-box {
@@ -702,17 +703,17 @@ body.crt-on .crt-overlay {
 .modes-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 14px;
 }
 
 .mode-card {
   position: relative;
   background: var(--bg-card);
   border: 3px solid var(--border-dim);
-  padding: 20px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 11px;
   transition: transform 0.14s, box-shadow 0.14s;
 }
 
@@ -935,7 +936,7 @@ body.crt-on .crt-overlay {
 
 .topics-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -1012,7 +1013,7 @@ body.crt-on .crt-overlay {
    GAME SCREEN
    ========================================================= */
 .game-screen {
-  max-width: 920px;
+  max-width: min(96vw, 1380px);
 }
 
 .screen-shake {
@@ -1654,7 +1655,7 @@ body.crt-on .crt-overlay {
    RESULTS SCREEN
    ========================================================= */
 .results-screen {
-  max-width: 920px;
+  max-width: min(96vw, 1380px);
 }
 
 .results-banner {
@@ -1864,7 +1865,7 @@ body.crt-on .crt-overlay {
 
 .modal-box {
   width: 100%;
-  max-width: 780px;
+  max-width: min(94vw, 980px);
   max-height: 88vh;
   overflow-y: auto;
   background: var(--bg-card-solid);
@@ -1984,7 +1985,7 @@ body.crt-on .crt-overlay {
 }
 
 .study-screen {
-  max-width: 960px;
+  max-width: min(96vw, 1520px);
 }
 
 .study-header {
@@ -2210,6 +2211,12 @@ body.crt-on .crt-overlay {
 /* =========================================================
    RESPONSIVE
    ========================================================= */
+@media (max-width: 1099px) {
+  .topics-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 940px) {
   .hide-md {
     display: none;

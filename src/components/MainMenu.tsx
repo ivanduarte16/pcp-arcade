@@ -384,7 +384,7 @@ export function MainMenu({
             className="btn-play btn-play-mag pixel-font"
             onClick={() => launch('survival')}
           >
-            ► INICIAR DESAFÍO
+            ► INICIAR SURVIVAL
           </button>
         </article>
 
