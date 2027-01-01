@@ -39,7 +39,12 @@ export function loadPlayerData(): PlayerData {
       examGrades: Array.isArray(parsed.examGrades) ? parsed.examGrades : [],
       records: Array.isArray(parsed.records) ? parsed.records : [],
       bestByMode: parsed.bestByMode ?? {},
-      savedMaestro: parsed.savedMaestro ?? null,
+      savedMaestro: parsed.savedMaestro
+        ? {
+            ...parsed.savedMaestro,
+            blank: parsed.savedMaestro.blank ?? 0,
+          }
+        : null,
     };
   } catch {
     return getDefaultPlayerData();
@@ -64,7 +69,8 @@ export function recordAnswerProgress(
   prev: PlayerData,
   questionId: string,
   tema: number,
-  isCorrect: boolean
+  isCorrect: boolean,
+  isBlank = false
 ): PlayerData {
   const current = prev.themeStats[tema] ?? { answered: 0, correct: 0 };
   const themeStats = {
@@ -80,6 +86,8 @@ export function recordAnswerProgress(
   if (isCorrect) {
     masteredSet.add(questionId);
     wrongSet.delete(questionId);
+  } else if (isBlank) {
+    wrongSet.add(questionId);
   } else {
     wrongSet.add(questionId);
   }

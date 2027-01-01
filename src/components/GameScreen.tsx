@@ -9,12 +9,14 @@ import type {
 import {
   calculatePoints,
   getComboMultiplier,
+  getExamDurationSeconds,
   getInitialLives,
   getQuestionTimerSeconds,
   presentQuestion,
 } from '../utils/quizEngine';
 import { formatScore, modeLabel } from '../utils/storage';
 import {
+  playBlank,
   playComboUp,
   playCorrect,
   playTickUrgent,
@@ -36,18 +38,20 @@ interface GameScreenProps {
     score: number;
     correct: number;
     wrong: number;
+    blank: number;
     streak: number;
     maxStreak: number;
     answers: AnswerRecord[];
     elapsedSec: number;
   };
-  onAnswerRecorded: (questionId: string, tema: number, isCorrect: boolean) => void;
+  onAnswerRecorded: (questionId: string, tema: number, isCorrect: boolean, isBlank?: boolean) => void;
   onMaestroCheckpoint: (state: {
     questionIds: string[];
     currentIndex: number;
     score: number;
     correct: number;
     wrong: number;
+    blank: number;
     streak: number;
     maxStreak: number;
     answers: AnswerRecord[];
@@ -57,11 +61,13 @@ interface GameScreenProps {
     score: number;
     correct: number;
     wrong: number;
+    blank: number;
     total: number;
     maxStreak: number;
     elapsedSec: number;
     answers: AnswerRecord[];
     gameOver: boolean;
+    timeExpired: boolean;
     questionsUsed: Question[];
   }) => void;
   onQuitToMenu: () => void;
@@ -94,6 +100,8 @@ export function GameScreen({
 }: GameScreenProps) {
   const initialLives = getInitialLives(config.mode, config.examWithLives, config.survivalDifficulty);
   const timerTotalSec = getQuestionTimerSeconds(config.mode, config.survivalDifficulty);
+  const examDurationSec = getExamDurationSeconds(config);
+  const allowBlank = config.mode !== 'survival';
 
   const [currentIndex, setCurrentIndex] = useState(initialState?.currentIndex ?? 0);
   const [presented, setPresented] = useState<PresentedQuestion>(() =>
@@ -102,10 +110,12 @@ export function GameScreen({
   const [selectedSlot, setSelectedSlot] = useState<OptionKey | null>(null);
   const [answered, setAnswered] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
+  const [isBlankAnswer, setIsBlankAnswer] = useState(false);
 
   const [score, setScore] = useState(initialState?.score ?? 0);
   const [correct, setCorrect] = useState(initialState?.correct ?? 0);
   const [wrong, setWrong] = useState(initialState?.wrong ?? 0);
+  const [blank, setBlank] = useState(initialState?.blank ?? 0);
   const [streak, setStreak] = useState(initialState?.streak ?? 0);
   const [maxStreak, setMaxStreak] = useState(initialState?.maxStreak ?? 0);
   const [lives, setLives] = useState<number | null>(initialLives);
@@ -114,10 +124,11 @@ export function GameScreen({
 
   const [questionTimer, setQuestionTimer] = useState<number | null>(timerTotalSec);
   const questionStartRef = useRef<number>(Date.now());
+  const examExpiredRef = useRef(false);
   const [runnerEvent, setRunnerEvent] = useState<'idle' | 'jump' | 'explode'>('idle');
   const [runnerKey, setRunnerKey] = useState(0);
   const [shaking, setShaking] = useState(false);
-  const [floatingPts, setFloatingPts] = useState<{ text: string; key: number; ok: boolean } | null>(null);
+  const [floatingPts, setFloatingPts] = useState<{ text: string; key: number; kind: 'ok' | 'miss' | 'blank' } | null>(null);
   const justificationRef = useRef<HTMLDivElement | null>(null);
 
   const total = deck.length;
@@ -125,6 +136,7 @@ export function GameScreen({
   const liveHighScore = Math.max(highScore, score);
   const multiplier = getComboMultiplier(streak);
   const progressPct = total > 0 ? ((currentIndex + (answered ? 1 : 0)) / total) * 100 : 0;
+  const remainingExamSec = examDurationSec !== null ? Math.max(0, examDurationSec - elapsedSec) : null;
 
   // Overall run clock
   useEffect(() => {
@@ -133,6 +145,44 @@ export function GameScreen({
     }, 1000);
     return () => window.clearInterval(id);
   }, []);
+
+  // Auto-finish when 60-minute exam countdown hits 0
+  useEffect(() => {
+    if (remainingExamSec === null || remainingExamSec > 0 || examExpiredRef.current) return;
+    examExpiredRef.current = true;
+    const finalizedAnswers = [...answers];
+    const startIdx = answered ? currentIndex + 1 : currentIndex;
+    let addedBlanks = 0;
+    for (let i = startIdx; i < total; i++) {
+      const dq = deck[i];
+      if (!dq) continue;
+      finalizedAnswers.push({
+        questionId: dq.id,
+        tema: dq.tema,
+        selectedSlot: null,
+        correctSlot: dq.correctOption,
+        isCorrect: false,
+        isBlank: true,
+        pointsEarned: 0,
+        timeTakenMs: 0,
+      });
+      addedBlanks += 1;
+    }
+    onFinish({
+      score,
+      correct,
+      wrong,
+      blank: blank + addedBlanks,
+      total,
+      maxStreak,
+      elapsedSec: examDurationSec ?? elapsedSec,
+      answers: finalizedAnswers,
+      gameOver: false,
+      timeExpired: true,
+      questionsUsed: deck,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [remainingExamSec]);
 
   // Per-question countdown (DEMON mode)
   useEffect(() => {
@@ -171,6 +221,7 @@ export function GameScreen({
       selectedSlot: slot,
       correctSlot: presented.correctSlot,
       isCorrect,
+      isBlank: false,
       pointsEarned: pts,
       timeTakenMs,
     };
@@ -178,6 +229,7 @@ export function GameScreen({
 
     setSelectedSlot(slot);
     setTimedOut(isTimeout);
+    setIsBlankAnswer(false);
     setAnswered(true);
     setScore(nextScore);
     setCorrect(nextCorrect);
@@ -190,7 +242,7 @@ export function GameScreen({
 
     if (isCorrect) {
       setRunnerEvent('jump');
-      setFloatingPts({ text: `+${pts}`, key: Date.now(), ok: true });
+      setFloatingPts({ text: `+${pts}`, key: Date.now(), kind: 'ok' });
       const prevMult = getComboMultiplier(streak);
       const newMult = getComboMultiplier(nextStreak);
       if (newMult > prevMult) {
@@ -202,11 +254,11 @@ export function GameScreen({
       setRunnerEvent('explode');
       setShaking(true);
       window.setTimeout(() => setShaking(false), 380);
-      setFloatingPts({ text: isTimeout ? 'TIME UP!' : 'MISS!', key: Date.now(), ok: false });
+      setFloatingPts({ text: isTimeout ? 'TIME UP!' : 'MISS!', key: Date.now(), kind: 'miss' });
       playWrong();
     }
 
-    onAnswerRecorded(q.id, q.tema, isCorrect);
+    onAnswerRecorded(q.id, q.tema, isCorrect, false);
 
     if (config.mode === 'maestro' && currentIndex + 1 < total) {
       onMaestroCheckpoint({
@@ -215,8 +267,58 @@ export function GameScreen({
         score: nextScore,
         correct: nextCorrect,
         wrong: nextWrong,
+        blank,
         streak: nextStreak,
         maxStreak: nextMaxStreak,
+        answers: nextAnswers,
+        elapsedSec,
+      });
+    }
+
+    window.setTimeout(() => {
+      justificationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 120);
+  };
+
+  const handleLeaveBlank = () => {
+    if (answered || !allowBlank) return;
+    const timeTakenMs = Date.now() - questionStartRef.current;
+    const nextBlank = blank + 1;
+    const rec: AnswerRecord = {
+      questionId: q.id,
+      tema: q.tema,
+      selectedSlot: null,
+      correctSlot: presented.correctSlot,
+      isCorrect: false,
+      isBlank: true,
+      pointsEarned: 0,
+      timeTakenMs,
+    };
+    const nextAnswers = [...answers, rec];
+
+    setSelectedSlot(null);
+    setTimedOut(false);
+    setIsBlankAnswer(true);
+    setAnswered(true);
+    setBlank(nextBlank);
+    setStreak(0);
+    setAnswers(nextAnswers);
+    setRunnerEvent('idle');
+    setFloatingPts({ text: 'EN BLANCO (0)', key: Date.now(), kind: 'blank' });
+    playBlank();
+
+    onAnswerRecorded(q.id, q.tema, false, true);
+
+    if (config.mode === 'maestro' && currentIndex + 1 < total) {
+      onMaestroCheckpoint({
+        questionIds: deck.map((d) => d.id),
+        currentIndex: currentIndex + 1,
+        score,
+        correct,
+        wrong,
+        blank: nextBlank,
+        streak: 0,
+        maxStreak,
         answers: nextAnswers,
         elapsedSec,
       });
@@ -237,11 +339,13 @@ export function GameScreen({
         score,
         correct,
         wrong,
+        blank,
         total: config.mode === 'survival' ? answers.length : total,
         maxStreak,
         elapsedSec,
         answers,
         gameOver: outOfLives,
+        timeExpired: false,
         questionsUsed: deck,
       });
       return;
@@ -252,6 +356,7 @@ export function GameScreen({
     setPresented(presentQuestion(deck[nextIdx], config.shuffleOptions));
     setSelectedSlot(null);
     setTimedOut(false);
+    setIsBlankAnswer(false);
     setAnswered(false);
     setQuestionTimer(timerTotalSec);
     setRunnerEvent('idle');
@@ -260,7 +365,7 @@ export function GameScreen({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Keyboard shortcuts: A/B/C or 1/2/3 to answer, Enter/Space/ArrowRight to advance
+  // Keyboard shortcuts: A/B/C or 1/2/3 to answer, S/0 to leave blank, Enter/Space/ArrowRight to advance
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
@@ -275,6 +380,9 @@ export function GameScreen({
         } else if (key === 'c' || key === '3') {
           e.preventDefault();
           handleSelect('c');
+        } else if ((key === 's' || key === '0') && allowBlank) {
+          e.preventDefault();
+          handleLeaveBlank();
         }
       } else {
         if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') {
@@ -305,7 +413,14 @@ export function GameScreen({
             ◄ MENÚ
           </button>
           <span className="display-font mode-chip">{modeLabel(config.mode)}</span>
-          <span className="display-font clock-chip hide-sm">{formatTime(elapsedSec)}</span>
+          <span
+            className={`display-font clock-chip ${
+              remainingExamSec !== null ? 'is-countdown' : 'hide-sm'
+            } ${remainingExamSec !== null && remainingExamSec <= 300 ? 'is-urgent' : ''}`}
+            title={remainingExamSec !== null ? 'Tiempo restante del examen (máx. 1 hora)' : 'Tiempo transcurrido'}
+          >
+            {remainingExamSec !== null ? `⏱ ${formatTime(remainingExamSec)}` : formatTime(elapsedSec)}
+          </span>
         </div>
 
         <div className="game-hud-center">
@@ -334,6 +449,12 @@ export function GameScreen({
             <div className="display-font score-tally">
               <span className="txt-grn">✓{correct}</span>{' '}
               <span className="txt-mag">✗{wrong}</span>
+              {blank > 0 && (
+                <>
+                  {' '}
+                  <span className="txt-cyan">○{blank}</span>
+                </>
+              )}
             </div>
           )}
           <button type="button" className="btn-mini pixel-font" onClick={onToggleSound}>
@@ -356,7 +477,13 @@ export function GameScreen({
       {floatingPts && (
         <div
           key={floatingPts.key}
-          className={`floating-pts pixel-font ${floatingPts.ok ? 'pts-ok' : 'pts-miss'}`}
+          className={`floating-pts pixel-font ${
+            floatingPts.kind === 'ok'
+              ? 'pts-ok'
+              : floatingPts.kind === 'blank'
+              ? 'pts-blank'
+              : 'pts-miss'
+          }`}
           aria-live="polite"
         >
           {floatingPts.text}
@@ -430,9 +557,21 @@ export function GameScreen({
           })}
         </div>
 
+        {!answered && allowBlank && (
+          <button
+            type="button"
+            className="btn-blank display-font"
+            onClick={handleLeaveBlank}
+          >
+            ○ DEJAR EN BLANCO (NO RESTA) [S]
+          </button>
+        )}
+
         {!answered && (
           <div className="kbd-hint pixel-font">
-            ATAJOS: [A] [B] [C] o [1] [2] [3]
+            {allowBlank
+              ? 'ATAJOS: [A] [B] [C] · [S] EN BLANCO'
+              : 'ATAJOS: [A] [B] [C] o [1] [2] [3]'}
           </div>
         )}
 
@@ -441,15 +580,23 @@ export function GameScreen({
           <div
             ref={justificationRef}
             className={`justification-box ${
-              !timedOut && selectedSlot === presented.correctSlot ? 'just-ok' : 'just-bad'
+              isBlankAnswer
+                ? 'just-blank'
+                : !timedOut && selectedSlot === presented.correctSlot
+                ? 'just-ok'
+                : 'just-bad'
             }`}
           >
             <div className="just-head">
               <span className="pixel-font just-status">
-                {!timedOut && selectedSlot === presented.correctSlot
+                {isBlankAnswer
+                  ? '○ EN BLANCO (NO DESCUENTA NOTA)'
+                  : !timedOut && selectedSlot === presented.correctSlot
                   ? '★ ¡RESPUESTA CORRECTA!'
                   : timedOut
                   ? '⏱ ¡TIEMPO AGOTADO!'
+                  : config.errorPenalty > 0
+                  ? `✗ INCORRECTA (-${config.errorPenalty} ACIERTO)`
                   : '✗ RESPUESTA INCORRECTA'}
               </span>
               <span className="just-answer-ref">

@@ -215,3 +215,20 @@ export function calculatePoints(
   }
   return base * mult + speedBonus;
 }
+
+/** Calculates exam grade over 10 applying wrong-answer penalty (blanks do not deduct). */
+export function calculateExamGrade10(
+  correct: number,
+  wrong: number,
+  total: number,
+  errorPenalty: number
+): number {
+  if (total <= 0) return 0;
+  return Math.max(0, ((correct - wrong * errorPenalty) / total) * 10);
+}
+
+/** Returns max duration in seconds (3600s = 1h) for timed Final Exam mode, or null. */
+export function getExamDurationSeconds(config: GameConfig): number | null {
+  if (config.mode === 'exam40' && config.examTimed60m) return 3600;
+  return null;
+}

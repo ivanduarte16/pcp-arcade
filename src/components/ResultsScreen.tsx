@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { AnswerRecord, GameMode, Question } from '../types';
+import { calculateExamGrade10 } from '../utils/quizEngine';
 import { formatScore, modeLabel } from '../utils/storage';
 import { DashCubeIcon, SkullIcon, TrophyIcon } from './PixelIcons';
 
@@ -9,12 +10,15 @@ interface ResultsScreenProps {
   score: number;
   correct: number;
   wrong: number;
+  blank: number;
+  errorPenalty: number;
   total: number;
   maxStreak: number;
   elapsedSec: number;
   answers: AnswerRecord[];
   questionsUsed: Question[];
   gameOver: boolean;
+  timeExpired: boolean;
   isNewGlobalHigh: boolean;
   isNewModeHigh: boolean;
   onPlayAgain: () => void;
@@ -28,12 +32,15 @@ export function ResultsScreen({
   score,
   correct,
   wrong,
+  blank,
+  errorPenalty,
   total,
   maxStreak,
   elapsedSec,
   answers,
   questionsUsed,
   gameOver,
+  timeExpired,
   isNewGlobalHigh,
   isNewModeHigh,
   onPlayAgain,
@@ -44,7 +51,7 @@ export function ResultsScreen({
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const accuracy = total > 0 ? Math.round((correct / total) * 100) : 0;
-  const grade10 = total > 0 ? (correct / total) * 10 : 0;
+  const grade10 = calculateExamGrade10(correct, wrong, total, errorPenalty);
   const passed = grade10 >= 5;
 
   const mins = Math.floor(elapsedSec / 60);
@@ -75,8 +82,10 @@ export function ResultsScreen({
       `👤 ${playerTag}`,
       `🏆 SCORE: ${score}${isNewGlobalHigh ? ' (NEW RECORD!)' : ''}`,
       mode === 'exam40'
-        ? `📝 NOTA: ${grade10.toFixed(2)}/10 (${correct}/${total})`
-        : `✅ ${correct}/${total} (${accuracy}%)`,
+        ? `📝 NOTA: ${grade10.toFixed(2)}/10 (${correct}✓ ${wrong}✗ ${blank}○${
+            errorPenalty > 0 ? `, -${errorPenalty}/fallo` : ''
+          })`
+        : `✅ ${correct}✓ ${wrong}✗${blank > 0 ? ` ${blank}○` : ''} (${accuracy}%)`,
       `🔥 Racha máx: ${maxStreak} · ⏱ ${timeStr}`,
       window.location.href,
     ].join('\n');
@@ -113,6 +122,11 @@ export function ResultsScreen({
             ★ {isNewGlobalHigh ? 'NEW GLOBAL HIGH SCORE!' : 'NEW MODE RECORD!'} ★
           </div>
         )}
+        {timeExpired && (
+          <div className="new-record-pill pixel-font" style={{ background: '#ff0099', color: '#fff', marginLeft: 8 }}>
+            ⏱ TIEMPO MÁXIMO AGOTADO (60 MIN)
+          </div>
+        )}
         <div className="pixel-font results-mode-sub">
           {modeLabel(mode)} · {playerTag}
         </div>
@@ -129,12 +143,18 @@ export function ResultsScreen({
           <div className={`pixel-font res-val ${passed ? 'txt-grn' : 'txt-mag'}`}>
             {grade10.toFixed(2)}
           </div>
+          {errorPenalty > 0 && (
+            <div className="grade-formula">
+              {correct}✓ − {wrong}✗×{errorPenalty} | {blank}○
+            </div>
+          )}
         </div>
         <div className="res-stat border-cyan">
-          <div className="pixel-font stat-k">ACIERTOS</div>
+          <div className="pixel-font stat-k">RESUMEN</div>
           <div className="pixel-font res-val txt-cyan">
-            {correct}/{total} ({accuracy}%)
+            {correct}✓ · {wrong}✗{blank > 0 ? ` · ${blank}○` : ''}
           </div>
+          <div className="grade-formula">{accuracy}% acierto</div>
         </div>
         <div className="res-stat border-mag">
           <div className="pixel-font stat-k">RACHA / TIEMPO</div>
@@ -155,7 +175,7 @@ export function ResultsScreen({
             className="btn-play btn-play-mag pixel-font"
             onClick={onReviewMistakes}
           >
-            ↺ REPASAR FALLOS ({wrongAnswers.length})
+            ↺ REPASAR {blank > 0 ? 'FALLOS Y BLANCOS' : 'FALLOS'} ({wrongAnswers.length})
           </button>
         )}
         <button type="button" className="btn-play btn-play-org pixel-font" onClick={handleShare}>
@@ -190,11 +210,13 @@ export function ResultsScreen({
         </section>
       )}
 
-      {/* Review Failed Questions */}
+      {/* Review Failed & Blank Questions */}
       {wrongAnswers.length > 0 && (
         <section className="results-panel">
           <h2 className="pixel-font panel-title txt-mag">
-            REVISIÓN DE FALLOS ({wrong})
+            {blank > 0
+              ? `REVISIÓN DE FALLOS Y BLANCOS (${wrong}✗ · ${blank}○)`
+              : `REVISIÓN DE FALLOS (${wrong})`}
           </h2>
           <div className="mistakes-list">
             {wrongAnswers.map((a) => {
@@ -210,6 +232,13 @@ export function ResultsScreen({
                   >
                     <span className="pixel-font mistake-id">
                       T{String(q.tema).padStart(2, '0')}·P{String(q.number).padStart(2, '0')}
+                    </span>
+                    <span
+                      className={`display-font ${
+                        a.isBlank ? 'mistake-tag-blank' : 'mistake-tag-wrong'
+                      }`}
+                    >
+                      {a.isBlank ? '○ BLANCO' : '✗ FALLO'}
                     </span>
                     <span className="mistake-prompt">{q.prompt}</span>
                     <span className="pixel-font mistake-arrow">{isOpen ? '▲' : '▼'}</span>

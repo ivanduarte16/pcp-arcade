@@ -8,7 +8,7 @@ import type {
   QuestionsDataset,
   Screen,
 } from './types';
-import { buildQuestionDeck } from './utils/quizEngine';
+import { buildQuestionDeck, calculateExamGrade10 } from './utils/quizEngine';
 import {
   playClick,
   playCoinStart,
@@ -38,11 +38,13 @@ interface RunSummary {
   score: number;
   correct: number;
   wrong: number;
+  blank: number;
   total: number;
   maxStreak: number;
   elapsedSec: number;
   answers: AnswerRecord[];
   gameOver: boolean;
+  timeExpired: boolean;
   questionsUsed: Question[];
   isNewGlobalHigh: boolean;
   isNewModeHigh: boolean;
@@ -59,6 +61,7 @@ export function App() {
     score: number;
     correct: number;
     wrong: number;
+    blank: number;
     streak: number;
     maxStreak: number;
     answers: AnswerRecord[];
@@ -120,6 +123,7 @@ export function App() {
           score: saved.score,
           correct: saved.correct,
           wrong: saved.wrong,
+          blank: saved.blank ?? 0,
           streak: saved.streak,
           maxStreak: saved.maxStreak,
           answers: saved.answers,
@@ -142,8 +146,13 @@ export function App() {
     setScreen('game');
   };
 
-  const handleAnswerRecorded = (questionId: string, tema: number, isCorrect: boolean) => {
-    setPlayer((prev) => recordAnswerProgress(prev, questionId, tema, isCorrect));
+  const handleAnswerRecorded = (
+    questionId: string,
+    tema: number,
+    isCorrect: boolean,
+    isBlank = false
+  ) => {
+    setPlayer((prev) => recordAnswerProgress(prev, questionId, tema, isCorrect, isBlank));
   };
 
   const handleMaestroCheckpoint = (state: {
@@ -152,6 +161,7 @@ export function App() {
     score: number;
     correct: number;
     wrong: number;
+    blank: number;
     streak: number;
     maxStreak: number;
     answers: AnswerRecord[];
@@ -172,21 +182,22 @@ export function App() {
     score: number;
     correct: number;
     wrong: number;
+    blank: number;
     total: number;
     maxStreak: number;
     elapsedSec: number;
     answers: AnswerRecord[];
     gameOver: boolean;
+    timeExpired: boolean;
     questionsUsed: Question[];
   }) => {
     if (!activeConfig) return;
     const accuracy = summary.total > 0 ? Math.round((summary.correct / summary.total) * 100) : 0;
+    const penalty = activeConfig.mode === 'exam40' ? activeConfig.errorPenalty : 0;
     const grade10 =
       activeConfig.mode === 'survival'
         ? null
-        : summary.total > 0
-        ? (summary.correct / summary.total) * 10
-        : 0;
+        : calculateExamGrade10(summary.correct, summary.wrong, summary.total, penalty);
 
     if (summary.gameOver) {
       playGameOver();
@@ -204,6 +215,8 @@ export function App() {
         difficulty: activeConfig.mode === 'survival' ? activeConfig.survivalDifficulty : undefined,
         score: summary.score,
         correct: summary.correct,
+        blank: summary.blank,
+        errorPenalty: penalty,
         total: summary.total,
         accuracy,
         maxStreak: summary.maxStreak,
@@ -293,12 +306,15 @@ export function App() {
             score={lastSummary.score}
             correct={lastSummary.correct}
             wrong={lastSummary.wrong}
+            blank={lastSummary.blank}
+            errorPenalty={lastSummary.config.mode === 'exam40' ? lastSummary.config.errorPenalty : 0}
             total={lastSummary.total}
             maxStreak={lastSummary.maxStreak}
             elapsedSec={lastSummary.elapsedSec}
             answers={lastSummary.answers}
             questionsUsed={lastSummary.questionsUsed}
             gameOver={lastSummary.gameOver}
+            timeExpired={lastSummary.timeExpired}
             isNewGlobalHigh={lastSummary.isNewGlobalHigh}
             isNewModeHigh={lastSummary.isNewModeHigh}
             onPlayAgain={() => handleStartGame({ ...lastSummary.config, resumeSavedMaestro: false })}

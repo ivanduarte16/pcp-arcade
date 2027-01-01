@@ -58,9 +58,10 @@ export interface PresentedQuestion {
 export interface AnswerRecord {
   questionId: string;
   tema: number;
-  selectedSlot: OptionKey | null; // null if timed out
+  selectedSlot: OptionKey | null; // null if timed out or left blank
   correctSlot: OptionKey;
   isCorrect: boolean;
+  isBlank: boolean;
   pointsEarned: number;
   timeTakenMs: number;
 }
@@ -69,6 +70,8 @@ export interface GameConfig {
   mode: GameMode;
   shuffleOptions: boolean;
   examWithLives: boolean;
+  examTimed60m: boolean;
+  errorPenalty: number; // 0.5 | 0.33 | 0
   maestroIncludeDuplicates: boolean;
   maestroShuffle: boolean;
   survivalDifficulty: SurvivalDifficulty;
@@ -83,6 +86,8 @@ export interface HighScoreEntry {
   difficulty?: SurvivalDifficulty;
   score: number;
   correct: number;
+  blank?: number;
+  errorPenalty?: number;
   total: number;
   accuracy: number;
   maxStreak: number;
@@ -101,6 +106,7 @@ export interface SavedMaestroSession {
   score: number;
   correct: number;
   wrong: number;
+  blank: number;
   streak: number;
   maxStreak: number;
   shuffleOptions: boolean;

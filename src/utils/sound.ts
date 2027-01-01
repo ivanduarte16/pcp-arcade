@@ -83,6 +83,11 @@ export function playWrong(): void {
   playTone(140, 0.26, 'sawtooth', 0.09, 0.12, 60);
 }
 
+export function playBlank(): void {
+  playTone(440, 0.09, 'triangle', 0.06, 0);
+  playTone(370, 0.14, 'triangle', 0.055, 0.08);
+}
+
 export function playStageClear(): void {
   const notes = [523, 659, 784, 1047, 784, 1047];
   const delays = [0, 0.09, 0.18, 0.27, 0.42, 0.52];

@@ -36,6 +36,8 @@ export function MainMenu({
 }: MainMenuProps) {
   const [shuffleOptions, setShuffleOptions] = useState(true);
   const [examWithLives, setExamWithLives] = useState(false);
+  const [examTimed60m, setExamTimed60m] = useState(true);
+  const [errorPenalty, setErrorPenalty] = useState<number>(0.5);
   const [maestroIncludeDuplicates, setMaestroIncludeDuplicates] = useState(false);
   const [maestroShuffle, setMaestroShuffle] = useState(true);
   const [survivalDifficulty, setSurvivalDifficulty] = useState<SurvivalDifficulty>('hard');
@@ -73,6 +75,8 @@ export function MainMenu({
       mode,
       shuffleOptions,
       examWithLives,
+      examTimed60m,
+      errorPenalty: mode === 'exam40' ? errorPenalty : 0,
       maestroIncludeDuplicates,
       maestroShuffle,
       survivalDifficulty,
@@ -198,9 +202,23 @@ export function MainMenu({
             </div>
           </div>
           <p className="mode-desc">
-            Cada partida baraja <strong>40 preguntas aleatorias repartidas entre los 12 temas</strong> (mín. 1 y máx. 6 por tema, sin duplicados). Calcula tu <strong>nota sobre 10</strong> al terminar.
+            Simula el examen real: <strong>40 preguntas aleatorias entre los 12 temas</strong> (mín. 1 y máx. 6 por tema), <strong>duración máxima de 1 hora (60 min)</strong>, <strong>los errores descuentan nota</strong> y puedes dejar preguntas <strong>en blanco sin penalización</strong>.
           </p>
           <div className="mode-options-row">
+            <button
+              type="button"
+              className={`pill-opt pixel-font ${examTimed60m ? 'is-active-cyan' : ''}`}
+              onClick={() => setExamTimed60m(true)}
+            >
+              ⏱ 60 MIN
+            </button>
+            <button
+              type="button"
+              className={`pill-opt pixel-font ${!examTimed60m ? 'is-active-cyan' : ''}`}
+              onClick={() => setExamTimed60m(false)}
+            >
+              SIN RELOJ
+            </button>
             <button
               type="button"
               className={`pill-opt pixel-font ${!examWithLives ? 'is-active-grn' : ''}`}
@@ -213,7 +231,31 @@ export function MainMenu({
               className={`pill-opt pixel-font ${examWithLives ? 'is-active-mag' : ''}`}
               onClick={() => setExamWithLives(true)}
             >
-              CON 3 VIDAS ♥
+              3 VIDAS ♥
+            </button>
+          </div>
+          <div className="mode-options-row">
+            <button
+              type="button"
+              className={`pill-opt pixel-font ${errorPenalty === 0.5 ? 'is-active-org' : ''}`}
+              onClick={() => setErrorPenalty(0.5)}
+              title="Estándar universitario para 3 opciones: 2 fallos restan 1 acierto"
+            >
+              -0.5 / FALLO
+            </button>
+            <button
+              type="button"
+              className={`pill-opt pixel-font ${errorPenalty === 0.33 ? 'is-active-org' : ''}`}
+              onClick={() => setErrorPenalty(0.33)}
+            >
+              -0.33 / FALLO
+            </button>
+            <button
+              type="button"
+              className={`pill-opt pixel-font ${errorPenalty === 0 ? 'is-active-grn' : ''}`}
+              onClick={() => setErrorPenalty(0)}
+            >
+              SIN PENALIZ.
             </button>
           </div>
           <button
