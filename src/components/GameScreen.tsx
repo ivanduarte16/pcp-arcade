@@ -7,6 +7,7 @@ import type {
   Question,
 } from '../types';
 import {
+  calculateExamGrade10,
   calculatePoints,
   formatCitationSource,
   getComboMultiplier,
@@ -138,6 +139,14 @@ export function GameScreen({
   const multiplier = getComboMultiplier(streak);
   const progressPct = total > 0 ? ((currentIndex + (answered ? 1 : 0)) / total) * 100 : 0;
   const remainingExamSec = examDurationSec !== null ? Math.max(0, examDurationSec - elapsedSec) : null;
+  const penalty = config.mode === 'exam40' ? config.errorPenalty : 0;
+  const showLiveGrade = config.mode !== 'survival';
+  const answeredCount = correct + wrong + blank;
+  const liveGrade10 = calculateExamGrade10(correct, wrong, total, penalty);
+  const paceGrade10 =
+    answeredCount > 0 ? calculateExamGrade10(correct, wrong, answeredCount, penalty) : null;
+  const gradeToneClass =
+    liveGrade10 >= 5 ? 'is-pass' : liveGrade10 >= 2.5 ? 'is-mid' : 'is-low';
 
   // Overall run clock
   useEffect(() => {
@@ -437,6 +446,21 @@ export function GameScreen({
             <BoltIcon size={12} /> x{multiplier}
             {streak > 0 ? ` (${streak})` : ''}
           </div>
+          {showLiveGrade && (
+            <div
+              className={`grade-chip display-font ${gradeToneClass}`}
+              title={`Nota acumulada sobre ${total} preguntas: ${liveGrade10.toFixed(2)}/10${
+                penalty > 0 ? ` (penaliz. -${penalty}/fallo)` : ''
+              }${
+                paceGrade10 !== null
+                  ? ` · Ritmo sobre ${answeredCount} respondidas: ${paceGrade10.toFixed(2)}/10`
+                  : ''
+              }`}
+            >
+              NOTA {liveGrade10.toFixed(2)}
+              <span className="hide-sm">/10</span>
+            </div>
+          )}
         </div>
 
         <div className="game-hud-right">
