@@ -495,7 +495,7 @@ export function GameScreen({
       <main className="question-card">
         <div className="question-meta-bar">
           <div className="tema-badge pixel-font">
-            TEMA {String(q.tema).padStart(2, '0')} · P{String(q.number).padStart(2, '0')}
+            TEMA {String(q.tema).padStart(2, '0')}
           </div>
           <div className="tema-title-pill">{q.temaTitle}</div>
           {questionTimer !== null && (

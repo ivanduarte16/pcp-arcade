@@ -231,7 +231,7 @@ export function ResultsScreen({
                     onClick={() => setExpandedId(isOpen ? null : a.questionId)}
                   >
                     <span className="pixel-font mistake-id">
-                      T{String(q.tema).padStart(2, '0')}·P{String(q.number).padStart(2, '0')}
+                      TEMA {String(q.tema).padStart(2, '0')}
                     </span>
                     <span
                       className={`display-font ${
