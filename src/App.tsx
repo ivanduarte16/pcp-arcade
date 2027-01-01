@@ -249,8 +249,6 @@ export function App() {
           <TitleScreen
             highScore={player.highScore}
             creditsPlayed={player.creditsPlayed}
-            totalQuestions={dataset.meta.totalQuestions}
-            uniqueQuestions={dataset.meta.uniqueQuestions}
             soundEnabled={player.soundEnabled}
             crtEnabled={player.crtEnabled}
             onStart={handleEnterMenu}

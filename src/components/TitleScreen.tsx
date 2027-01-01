@@ -6,8 +6,6 @@ import { formatScore } from '../utils/storage';
 interface TitleScreenProps {
   highScore: number;
   creditsPlayed: number;
-  totalQuestions: number;
-  uniqueQuestions: number;
   soundEnabled: boolean;
   crtEnabled: boolean;
   onStart: () => void;
@@ -18,8 +16,6 @@ interface TitleScreenProps {
 export function TitleScreen({
   highScore,
   creditsPlayed,
-  totalQuestions,
-  uniqueQuestions,
   soundEnabled,
   crtEnabled,
   onStart,
@@ -80,13 +76,6 @@ export function TitleScreen({
           </div>
           <div className="logo-sub pixel-font">ARCADE EDITION</div>
         </div>
-
-        <p className="title-tagline">
-          Programación Concurrente y Paralela · <strong>{totalQuestions} preguntas</strong> del
-          profesor ({uniqueQuestions} únicas) justificadas con{' '}
-          <span className="txt-green">página</span> y <span className="txt-orange">cita literal</span>{' '}
-          de los PDFs oficiales.
-        </p>
 
         <div className="title-cta-wrap">
           <button type="button" className="btn-insert-coin pixel-font" onClick={onStart}>
