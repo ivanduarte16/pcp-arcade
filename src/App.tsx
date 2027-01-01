@@ -29,6 +29,7 @@ import { TitleScreen } from './components/TitleScreen';
 import { MainMenu } from './components/MainMenu';
 import { GameScreen } from './components/GameScreen';
 import { ResultsScreen } from './components/ResultsScreen';
+import { StudyBankScreen } from './components/StudyBankScreen';
 import { LeaderboardModal } from './components/LeaderboardModal';
 
 const dataset = rawDataset as unknown as QuestionsDataset;
@@ -265,6 +266,11 @@ export function App() {
             uniqueQuestions={dataset.meta.uniqueQuestions}
             onUpdatePlayerTag={(tag) => setPlayer((p) => ({ ...p, playerTag: tag }))}
             onStartGame={handleStartGame}
+            onOpenStudy={() => {
+              playClick();
+              setScreen('study');
+              window.scrollTo({ top: 0 });
+            }}
             onOpenLeaderboard={() => {
               playClick();
               setShowLeaderboard(true);
@@ -294,6 +300,19 @@ export function App() {
               setScreen('menu');
             }}
             onToggleSound={toggleSound}
+          />
+        )}
+
+        {screen === 'study' && (
+          <StudyBankScreen
+            questions={dataset.questions}
+            themes={dataset.themes}
+            wrongQueueIds={player.wrongQueueIds}
+            onBackToMenu={() => {
+              playClick();
+              setScreen('menu');
+              window.scrollTo({ top: 0 });
+            }}
           />
         )}
 

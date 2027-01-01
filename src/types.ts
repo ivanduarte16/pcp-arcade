@@ -45,7 +45,7 @@ export interface QuestionsDataset {
 
 export type GameMode = 'exam40' | 'maestro' | 'survival' | 'topics' | 'review';
 export type SurvivalDifficulty = 'normal' | 'hard' | 'demon';
-export type Screen = 'title' | 'menu' | 'game' | 'results';
+export type Screen = 'title' | 'menu' | 'game' | 'results' | 'study';
 
 export interface PresentedQuestion {
   question: Question;

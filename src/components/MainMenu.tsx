@@ -16,6 +16,7 @@ interface MainMenuProps {
   uniqueQuestions: number;
   onUpdatePlayerTag: (tag: string) => void;
   onStartGame: (config: GameConfig) => void;
+  onOpenStudy: () => void;
   onOpenLeaderboard: () => void;
   onBackToTitle: () => void;
   onToggleSound: () => void;
@@ -29,6 +30,7 @@ export function MainMenu({
   uniqueQuestions,
   onUpdatePlayerTag,
   onStartGame,
+  onOpenStudy,
   onOpenLeaderboard,
   onBackToTitle,
   onToggleSound,
@@ -132,6 +134,9 @@ export function MainMenu({
         </div>
 
         <div className="top-bar-actions">
+          <button type="button" className="btn-mini pixel-font" onClick={onOpenStudy}>
+            📖 ESTUDIO
+          </button>
           <button type="button" className="btn-mini pixel-font" onClick={onOpenLeaderboard}>
             <TrophyIcon size={14} /> RÉCORDS
           </button>
@@ -418,6 +423,28 @@ export function MainMenu({
           </div>
         </article>
       </section>
+
+      {/* Full-width Study Bank Card (no game / read all answers & justifications) */}
+      <article className="mode-card study-banner-card">
+        <div className="study-banner-row">
+          <div className="study-banner-info">
+            <div className="display-font mode-diff txt-cyan">
+              MODO LECTURA · SIN PARTIDA · {uniqueQuestions} ÚNICAS ({totalQuestions} TOTAL)
+            </div>
+            <h2 className="pixel-font mode-name">BANCO DE ESTUDIO</h2>
+            <p className="mode-desc">
+              Consulta <strong>todas las preguntas con sus respuestas correctas y justificaciones completas</strong> (página, cita textual y explicación). Incluye buscador, filtro por temas y modo <em>flashcard</em> para ocultar respuestas si quieres repasar.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn-play btn-play-cyan pixel-font study-banner-btn"
+            onClick={onOpenStudy}
+          >
+            ► ABRIR BANCO DE ESTUDIO
+          </button>
+        </div>
+      </article>
 
       {/* Expandable T1-T12 Selector */}
       {showTopicsPicker && (
